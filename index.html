@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LodgePlug - Find Verified Lodges</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,Arial,sans-serif}
+body{background:#000;color:#fff;padding-bottom:85px}
+.page{display:none!important}
+.page.active{display:block!important}
+.top{position:sticky;top:0;background:#000;padding:16px;z-index:10;border-bottom:1px solid #1f1f1f;display:flex;justify-content:space-between;align-items:center}
+.logo{font-weight:900;font-size:22px;letter-spacing:.5px}
+.logo span{color:#FFC107}
+.card{margin:0 16px 18px;background:#111;border:1px solid #222;border-radius:20px;overflow:hidden}
+.card img{width:100%;height:230px;object-fit:cover;display:block;background:#222}
+.card-body{padding:16px}
+.price{color:#FFC107;font-weight:900;font-size:19px}
+.title{font-size:16px;font-weight:700;margin:5px 0}
+.loc{color:#999;font-size:13px}
+.btn{width:100%;background:#FFC107;color:#000;border:none;padding:14px;border-radius:12px;font-weight:800;margin-top:12px;font-size:15px;cursor:pointer}
+.btn2{background:#222;color:#fff}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:#0a0a0a;border-top:1px solid #222;display:flex;z-index:20;padding:8px 0 14px}
+.bottom button{flex:1;background:none;border:none;color:#777;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;padding:6px 0}
+.bottom button.active{color:#FFC107}
+.bottom svg{width:22px;height:22px}
+.auth-wrap{max-width:430px;margin:28px auto;padding:0 20px;text-align:center}
+.auth-card{background:#111;border:1px solid #222;border-radius:22px;padding:24px;text-align:left;margin-top:18px}
+.auth-card input{width:100%;background:#000;border:1px solid #333;color:#fff;padding:14px;border-radius:12px;margin-bottom:12px;outline:none;font-size:14px}
+.auth-card input:focus{border-color:#FFC107}
+.google-btn{width:100%;background:#fff;color:#111;border:none;padding:13px;border-radius:12px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px;cursor:pointer}
+.divider{text-align:center;color:#666;font-size:12px;margin:16px 0 12px;position:relative}
+.divider:before,.divider:after{content:"";position:absolute;top:50%;width:38%;height:1px;background:#222}
+.divider:before{left:0}.divider:after{right:0}
+.pass-wrap{position:relative}
+.pass-wrap input{padding-right:46px}
+.eye{position:absolute;right:12px;top:13px;cursor:pointer;color:#aaa}
+.popup{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.popup.show{display:flex}
+.popup-box{background:#141414;border:1px solid #333;border-radius:18px;padding:20px;max-width:390px;width:100%;max-height:82vh;overflow:auto}
+.popup-box h3{margin-bottom:10px}
+.popup-box p{color:#ccc;font-size:14px;line-height:1.6;margin-bottom:10px}
+.close{float:right;background:#222;color:#fff;border:none;padding:6px 12px;border-radius:8px;cursor:pointer}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#FFC107;color:#000;padding:11px 18px;border-radius:22px;font-weight:700;font-size:13px;display:none;z-index:99;box-shadow:0 8px 25px rgba(0,0,0,.5);white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+/* PROFILE SPLIT CARDS */
+.profile-card{display:flex;align-items:center;gap:14px;background:#111;border:1px solid #222;border-radius:18px;padding:16px;margin-bottom:12px;cursor:pointer}
+.profile-icon{width:48px;height:48px;min-width:48px;background:#1a1a1a;border:1px solid #FFC107;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#FFC107;font-size:22px}
+.profile-card small{color:#999;font-size:12px}
+/* TOGGLE SWITCH */
+.switch{width:58px;height:30px;background:#FFC107;border-radius:20px;position:relative;cursor:pointer;flex-shrink:0;transition:.3s}
+.switch.off{background:#333}
+.switch .knob{width:26px;height:26px;background:#fff;border-radius:50%;position:absolute;top:2px;right:2px;transition:.3s}
+.switch.off .knob{right:30px}
+/* NOTIFICATION ITEM */
+.notif{display:flex;gap:12px;background:#111;border:1px solid #222;border-radius:16px;padding:14px;margin-bottom:12px;cursor:pointer}
+.notif.unread{border-color:#FFC107}
+.notif-dot{width:10px;height:10px;background:#FFC107;border-radius:50%;margin-top:6px;flex-shrink:0}
+</style>
+</head>
+<body>
+<div id="toast" class="toast">Welcome to LodgePlug</div>
+
+<!-- ============ LOGIN PAGE - EMAIL + PASSWORD ONLY, GOOGLE FOR DOWN ============ -->
+<div id="page-auth" class="page active">
+<div class="auth-wrap">
+<div class="logo" style="font-size:36px">LODGE<span>PLUG</span></div>
+<p style="color:#999;margin-top:6px;font-size:14px">Find verified lodges. No agent. Chat landlord direct.</p>
+<div class="auth-card">
+<h2 style="font-size:22px;margin-bottom:4px">Welcome Back</h2>
+<p style="color:#999;font-size:13px;margin-bottom:18px">Log in to continue to LodgePlug</p>
+<input id="loginEmail" type="email" placeholder="Email address">
+<div class="pass-wrap"><input id="loginPass" type="password" placeholder="Password"><span class="eye" onclick="togglePass('loginPass',this)"></span></div>
+<button class="btn" onclick="doLogin()">Log In</button>
+<div class="divider">OR</div>
+<button class="google-btn" onclick="googleLogin()">
+<svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.5 6.1 29.5 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 18.9 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.5 6.1 29.5 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.4 0 10.3-2.1 13.9-5.5l-6.4-5.4C29.4 34.9 26.8 36 24 36c-5.2 0-9.6-3.3-11.2-8l-6.5 5C9.6 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.3 5.6l6.4 5.4C41.2 35.3 44 30.2 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+Continue with Google</button>
+<p style="text-align:center;margin-top:16px;color:#999;font-size:14px">Don't have an account? <b style="color:#FFC107;cursor:pointer" onclick="showPage('signup',null)">Sign Up</b></p>
+<p id="loginMsg" style="color:#FFC107;margin-top:10px;font-size:13px;text-align:center"></p>
+</div>
+</div>
+</div>
+<!-- ============ SIGNUP PAGE - 3 NAMES + EMAIL + PASSWORD, GOOGLE FOR DOWN ============ -->
+<div id="page-signup" class="page">
+<div class="auth-wrap">
+<div class="logo" style="font-size:36px">LODGE<span>PLUG</span></div>
+<p style="color:#999;margin-top:6px;font-size:14px">Create your LodgePlug account</p>
+<div class="auth-card">
+<h2 style="font-size:22px;margin-bottom:4px">Create Account</h2>
+<p style="color:#999;font-size:13px;margin-bottom:18px">Join LodgePlug in less than a minute</p>
+<input id="firstName" placeholder="First Name">
+<input id="secondName" placeholder="Second Name">
+<input id="surname" placeholder="Surname">
+<input id="signupEmail" type="email" placeholder="Email address">
+<div class="pass-wrap"><input id="signupPass" type="password" placeholder="Create Password"><span class="eye" onclick="togglePass('signupPass',this)"></span></div>
+<button class="btn" onclick="doSignup()">Create Account</button>
+<div class="divider">OR</div>
+<button class="google-btn" onclick="googleLogin()">
+<svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.5 6.1 29.5 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 18.9 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.5 6.1 29.5 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.4 0 10.3-2.1 13.9-5.5l-6.4-5.4C29.4 34.9 26.8 36 24 36c-5.2 0-9.6-3.3-11.2-8l-6.5 5C9.6 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.3 5.6l6.4 5.4C41.2 35.3 44 30.2 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+Continue with Google</button>
+<p style="text-align:center;margin-top:16px;color:#999;font-size:14px">Already have an account? <b style="color:#FFC107;cursor:pointer" onclick="showPage('auth',null)">Log In</b></p>
+<p id="signupMsg" style="color:#FFC107;margin-top:10px;font-size:13px;text-align:center"></p>
+</div>
+</div>
+</div>
+
+<!-- ============ HOME ============ -->
+<div id="page-home" class="page">
+<div class="top"><div class="logo">LODGE<span>PLUG</span></div><div style="position:relative;cursor:pointer" onclick="openNotifications()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span id="notifBadge" style="position:absolute;top:-6px;right:-6px;background:#FF3D00;color:#fff;font-size:10px;padding:2px 5px;border-radius:10px">2</span></div></div>
+<div id="lodgeList" style="padding-top:16px"></div>
+</div>
+
+<!-- ============ NOTIFICATIONS PAGE - REAL ============ -->
+<div id="page-notifications" class="page">
+<div class="top"><div class="logo">NOTIFICATIONS</div><b style="color:#FFC107;cursor:pointer;font-size:13px" onclick="markAllRead()">Mark all as read</b></div>
+<div id="notifList" style="padding:16px"></div>
+</div>
+
+<!-- ============ SAVED ============ -->
+<div id="page-saved" class="page"><div class="top"><div class="logo">SAVED</div></div><div id="savedList" style="padding:16px"></div></div>
+<!-- ============ TRIPS ============ -->
+<div id="page-trips" class="page"><div class="top"><div class="logo">TRIPS</div></div><div id="tripsList" style="padding:16px"></div></div>
+
+<!-- ============ PROFILE - SPLIT, PROFESSIONAL, WORKING TOGGLE ============ -->
+<div id="page-profile" class="page">
+<div class="top"><div class="logo">PROFILE</div></div>
+<div style="padding:20px">
+<div style="display:flex;align-items:center;gap:14px;background:#111;border:1px solid #FFC107;border-radius:18px;padding:16px;margin-bottom:18px">
+<div style="width:62px;height:62px;background:#FFC107;color:#000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;border:3px solid #fff" id="profileLetter">L</div>
+<div><h2 id="profileName" style="font-size:19px">Guest</h2><p id="profileEmail" style="color:#999;font-size:13px">Please log in</p><span style="background:#14281a;color:#4CAF50;padding:4px 9px;border-radius:20px;font-size:11px;font-weight:700">✓ Verified Account</span></div>
+</div>
+<div class="profile-card" onclick="openPopup('helpPopup')"><div class="profile-icon">?</div><div style="flex:1"><b>Help Center</b><br><small>FAQs, support &amp; contact</small></div><span style="color:#777">›</span></div>
+<div class="profile-card" onclick="openPopup('termsPopup')"><div class="profile-icon">🛡</div><div style="flex:1"><b>Terms and Privacy</b><br><small>Terms of service &amp; privacy policy</small></div><span style="color:#777">›</span></div>
+<div class="profile-card" onclick="openPopup('aboutPopup')"><div class="profile-icon">i</div><div style="flex:1"><b>About LodgePlug</b><br><small>Version 2.4.1</small></div><span style="color:#777">›</span></div>
+<div class="profile-card"><div class="profile-icon">🔔</div><div style="flex:1"><b>Notifications</b><br><small>Manage alerts &amp; updates</small></div><div class="switch" id="notifSwitch" onclick="toggleNotifSetting(event)"><div class="knob"></div></div></div>
+<button class="btn" onclick="logout()" style="background:#2a1212;color:#ff6b6b;border:1px solid #ff6b6b;margin-top:6px">Log Out</button>
+<p style="text-align:center;color:#777;font-size:12px;margin-top:18px">LodgePlug v2.4.1<br>Stay. Plug In. Feel at Home.</p>
+</div>
+</div>
+
+<!-- ============ BOTTOM NAV - PROFESSIONAL ICONS, NO EMOJI ============ -->
+<div class="bottom" id="bottomNav" style="display:none"><div></div>
+<button class="active" onclick="showPage('home',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
+<button onclick="showPage('saved',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg><span>Saved</span></button>
+<button onclick="showPage('trips',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg><span>Trips</span></button>
+<button onclick="showPage('profile',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg><span>Profile</span></button>
+</div>
+<!-- POPUPS SMALL -->
+<div id="helpPopup" class="popup"><div class="popup-box"><button class="close" onclick="closePopup('helpPopup')">✕</button><h3>Help Center</h3><p>Welcome to LodgePlug. If you have any questions about a lodge, please tap View Details to view photos and contact the landlord directly. LodgePlug does not charge agent fees. For support, contact support@lodgeplug.ng. Our team will respond within 24 hours.</p><p><b>FAQs:</b><br>• How do I book an inspection? Tap View Details, then Book Inspection.<br>• Is LodgePlug free? Yes, browsing is free.<br>• How do I save a lodge? Tap Save on any lodge card.</p></div></div>
+<div id="termsPopup" class="popup"><div class="popup-box"><button class="close" onclick="closePopup('termsPopup')">✕</button><h3>Terms &amp; Privacy</h3><p>By using LodgePlug, you agree to use the platform responsibly. All listings are provided by landlords. LodgePlug verifies listings but users are advised to inspect a lodge before making payment. We do not share your personal information with third parties without your consent. Your data is protected and used only to improve your experience.</p></div></div>
+<div id="aboutPopup" class="popup"><div class="popup-box"><button class="close" onclick="closePopup('aboutPopup')">✕</button><h3>About LodgePlug</h3><p>LodgePlug is a trusted platform that connects students and renters directly with verified landlords in Port Harcourt. Our mission is to remove agent fees, reduce fraud, and make finding a lodge simple, fast and safe.</p><p>Version 2.4.1<br>© 2026 LodgePlug</p></div></div>
+<div id="detailPopup" class="popup"><div class="popup-box" id="detailBox"></div></div>
+
+<script src="https://accounts.google.com/gsi/client"></script>
+<script>
+const CLIENT_ID="757248347833-l5o959m62q681j5tuho0n73cm9enrfhm.apps.googleusercontent.com";
+const lodges=[
+{name:"Neat Self-Contain - Downtown",price:350000,img:"https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800",bed:"https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=800",kit:"https://images.unsplash.com/photo-1556911220-bff31c812dba?w=800",bath:"https://images.unsplash.com/photo-1620626011761-996317b8d101?w=800",live:"https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=800"},
+{name:"1 Bedroom Flat - City Center",price:450000,img:"https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=800",bed:"https://images.unsplash.com/photo-1540518614846-7eded433c457?w=800",kit:"https://images.unsplash.com/photo-1565538810643-b5bdb714032a?w=800",bath:"https://images.unsplash.com/photo-1507652313519-d4e9174996dd?w=800",live:"https://images.unsplash.com/photo-1484101403633-562f891dc89a?w=800"},
+{name:"Single Room - University Area",price:180000,img:"https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?w=800",bed:"https://images.unsplash.com/photo-1595526051245-4506e0005bd0?w=800",kit:"https://images.unsplash.com/photo-1484154218962-a197022b5858?w=800",bath:"https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=800",live:"https://images.unsplash.com/photo-1524758631624-e2822e304c36?w=800"},
+{name:"Neat Self-Contain - Quiet Area",price:320000,img:"https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800",bed:"https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?w=800",kit:"https://images.unsplash.com/photo-1556912167-f556f1f39fdf?w=800",bath:"https://images.unsplash.com/photo-1629079447777-1e605162dc7b?w=800",live:"https://images.unsplash.com/photo-1567016432779-094069958ea5?w=800"},
+{name:"2 Bedroom Flat - Downtown",price:650000,img:"https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800",bed:"https://images.unsplash.com/photo-1616594039964-ae9021a400a0?w=800",kit:"https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800",bath:"https://images.unsplash.com/photo-1631889993959-41b4e9c6e3c5?w=800",live:"https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=800"},
+  {name:"Studio Apartment - City Center",price:280000,img:"https://images.unsplash.com/photo-1536376072261-38c75010e6c9?w=800",bed:"https://images.unsplash.com/photo-1578683010236-d716f9a3f461?w=800",kit:"https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?w=800",bath:"https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?w=800",live:"https://images.unsplash.com/photo-1615873968403-89e068629265?w=800"},
+{name:"Single Room - Quiet Area",price:150000,img:"https://images.unsplash.com/photo-1598928506311-c55ded91a20c?w=800",bed:"https://images.unsplash.com/photo-1595526147034-e9a42f0d0c3c?w=800",kit:"https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=800",bath:"https://images.unsplash.com/photo-1600566752355-35792bedcfea?w=800",live:"https://images.unsplash.com/photo-1560448075-bb485b067938?w=800"},
+{name:"1 Bedroom Flat - University Area",price:400000,img:"https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=800",bed:"https://images.unsplash.com/photo-1617325247661-675ab4b64ae2?w=800",kit:"https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?w=800",bath:"https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=800",live:"https://images.unsplash.com/photo-1600121848594-d8644e57abab?w=800"},
+{name:"Neat Self-Contain - City Center",price:380000,img:"https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800",bed:"https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=800",kit:"https://images.unsplash.com/photo-1556911220-bff31c812dba?w=800",bath:"https://images.unsplash.com/photo-1600563438938-a9a27216b4f5?w=800",live:"https://images.unsplash.com/photo-1600210491892-03d54c0aaf87?w=800"},
+{name:"2 Bedroom Flat - University Area",price:600000,img:"https://images.unsplash.com/photo-1600585154526-990dced4db0d?w=800",bed:"https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=800",kit:"https://images.unsplash.com/photo-1600566752229-250ed79470f8?w=800",bath:"https://images.unsplash.com/photo-1620626011761-996317b8d101?w=800",live:"https://images.unsplash.com/photo-1600607687644-c7171b42498f?w=800"},
+{name:"Studio Apartment - Downtown",price:300000,img:"https://images.unsplash.com/photo-1560185007-cde436f6a4d0?w=800",bed:"https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?w=800",kit:"https://images.unsplash.com/photo-1600585152220-90363fe7e115?w=800",bath:"https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?w=800",live:"https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=800"},
+{name:"Single Room - Downtown",price:170000,img:"https://images.unsplash.com/photo-1560185893-a55cbc8c57e8?w=800",bed:"https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=800",kit:"https://images.unsplash.com/photo-1556912173-3bb406ef7e77?w=800",bath:"https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=800",live:"https://images.unsplash.com/photo-1560448204-603b3fc33ddc?w=800"}
+];
+let saved=JSON.parse(localStorage.getItem('plug_saved')||'[]');
+let trips=JSON.parse(localStorage.getItem('plug_trips')||'[]');
+let notifOn = localStorage.getItem('plug_notif')!== 'off';
+let notifications = JSON.parse(localStorage.getItem('plug_notifs')||'[{"title":"2 new lodges in Port Harcourt","text":"Neat Self-Contain and 1 Bedroom Flat just listed near you.","time":"2 mins ago","read":false},{"title":"Welcome to LodgePlug","text":"Your account is verified. Start exploring lodges.","time":"1 hour ago","read":false}]');
+
+function showPage(id,btn){
+  const user = JSON.parse(localStorage.getItem('plug_user')||'null');
+  if(!user && id!=='auth' && id!=='signup'){
+    showToast('Please Log In first to access LodgePlug');
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById('page-auth').classList.add('active');
+    document.getElementById('bottomNav').style.display='none';
+    window.scrollTo(0,0);
+    return;
+  }
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  let el=document.getElementById('page-'+id);
+  if(el)el.classList.add('active');
+  document.querySelectorAll('.bottom button').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  if(id==='saved')renderSaved();
+  if(id==='trips')renderTrips();
+  if(id==='notifications')renderNotifs();
+  if(user){document.getElementById('bottomNav').style.display='flex'}
+    else{document.getElementById('bottomNav').style.display='none'}
+  window.scrollTo(0,0);
+}
+function renderLodges(){document.getElementById('lodgeList').innerHTML=lodges.map((l,i)=>`<div class="card"><img src="${l.img}" onerror="this.src='https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800'"><div class="card-body"><div class="price">₦${l.price.toLocaleString()} / year</div><div class="title">${l.name}</div><div class="loc">Port Harcourt • Verified • No Agent Fee</div><button class="btn" onclick="openDetail(${i})">View Details</button><button class="btn btn2" onclick="toggleSave(${i})">${saved.includes(i)?'Saved - Tap to Remove':'Save'}</button></div></div>`).join('')}
+function openDetail(i){const l=lodges[i];document.getElementById('detailBox').innerHTML=`<button class="close" onclick="closePopup('detailPopup')">✕</button><h3>${l.name}</h3><p style="color:#FFC107;font-weight:800">₦${l.price.toLocaleString()} / year • Port Harcourt</p><p><b>Bedroom</b></p><img src="${l.bed}" style="width:100%;border-radius:12px;margin-bottom:10px" onerror="this.style.display='none'"><p><b>Kitchen</b></p><img src="${l.kit}" style="width:100%;border-radius:12px;margin-bottom:10px" onerror="this.style.display='none'"><p><b>Bathroom</b></p><img src="${l.bath}" style="width:100%;border-radius:12px;margin-bottom:10px" onerror="this.style.display='none'"><p><b>Living Room</b></p><img src="${l.live}" style="width:100%;border-radius:12px;margin-bottom:10px" onerror="this.style.display='none'"><button class="btn" onclick="bookTrip(${i})">Book Inspection</button><button class="btn btn2" onclick="closePopup('detailPopup')">Close</button>`;openPopup('detailPopup')}
+function toggleSave(i){if(saved.includes(i)){saved=saved.filter(x=>x!==i)}else{saved.push(i);addNotif('Lodge Saved','You saved '+lodges[i].name,'Just now');showToast('Saved to your Saved list')}localStorage.setItem('plug_saved',JSON.stringify(saved));renderLodges()}
+function renderSaved(){const el=document.getElementById('savedList');if(!saved.length){el.innerHTML='<p style="color:#999;text-align:center;margin-top:30px">No saved lodges yet.</p>';return}el.innerHTML=saved.map(i=>{const l=lodges[i];return `<div class="card"><img src="${l.img}"><div class="card-body"><div class="price">₦${l.price.toLocaleString()}</div><div class="title">${l.name}</div><button class="btn" onclick="openDetail(${i})">View Details</button></div></div>`}).join('')}
+function bookTrip(i){if(!trips.includes(i)){trips.push(i);addNotif('Inspection Booked','Inspection booked for '+lodges[i].name+'. Landlord will contact you.','Just now');showToast('Inspection booked - Landlord will contact you')}localStorage.setItem('plug_trips',JSON.stringify(trips));closePopup('detailPopup');showPage('trips',document.querySelectorAll('.bottom button')[2]);renderTrips()}
+function renderTrips(){const el=document.getElementById('tripsList');if(!trips.length){el.innerHTML='<p style="color:#999;text-align:center;margin-top:30px">No trips yet. Book an inspection.</p>';return}el.innerHTML=trips.map(i=>{const l=lodges[i];return `<div class="card"><img src="${l.img}"><div class="card-body"><div class="price">₦${l.price.toLocaleString()}</div><div class="title">${l.name}</div><p style="color:#FFC107">Inspection Booked - Landlord will contact you</p></div></div>`}).join('')}
+function openPopup(id){document.getElementById(id).classList.add('show')}
+function closePopup(id){document.getElementById(id).classList.remove('show')}
+function showToast(msg){if(!notifOn && msg.includes('Welcome')===false){}let t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>{t.style.display='none'},3000)}
+/* EYE - CORRECT LOGIC: Slash = Hidden, No Slash = Visible */
+const EYE_OPEN='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_CLOSED='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+function initEyes(){document.querySelectorAll('.eye').forEach(e=>{e.innerHTML=EYE_CLOSED})}
+function togglePass(id,el){let p=document.getElementById(id);if(p.type==='password'){p.type='text';el.innerHTML=EYE_OPEN}else{p.type='password';el.innerHTML=EYE_CLOSED}}
+/* NOTIFICATIONS - REAL */
+function addNotif(title,text,time){if(!notifOn) return;notifications.unshift({title,text,time,read:false});localStorage.setItem('plug_notifs',JSON.stringify(notifications));updateBadge()}
+function updateBadge(){let unread=notifications.filter(n=>!n.read).length;let b=document.getElementById('notifBadge');if(unread>0){b.style.display='block';b.textContent=unread}else{b.style.display='none'}}
+function openNotifications(){showPage('notifications',null);renderNotifs()}
+function renderNotifs(){const el=document.getElementById('notifList');if(!notifications.length){el.innerHTML='<p style="color:#999;text-align:center;margin-top:30px">No notifications yet.</p>';return}el.innerHTML=notifications.map((n,i)=>`<div class="notif ${n.read?'':'unread'}" onclick="readNotif(${i})">${n.read?'':'<div class="notif-dot"></div>'}<div><b>${n.title}</b><p style="color:#aaa;font-size:13px;margin-top:4px">${n.text}</p><small style="color:#777">${n.time}</small></div></div>`).join('')}
+  function readNotif(i){notifications[i].read=true;localStorage.setItem('plug_notifs',JSON.stringify(notifications));updateBadge();renderNotifs()}
+function markAllRead(){notifications.forEach(n=>n.read=true);localStorage.setItem('plug_notifs',JSON.stringify(notifications));updateBadge();renderNotifs();showToast('All notifications marked as read')}
+function toggleNotifSetting(e){e.stopPropagation();notifOn=!notifOn;localStorage.setItem('plug_notif',notifOn?'on':'off');let sw=document.getElementById('notifSwitch');sw.classList.toggle('off',!notifOn);showToast(notifOn?'Notifications turned ON':'Notifications turned OFF')}
+function saveUser(name,email){localStorage.setItem('plug_user',JSON.stringify({name,email}));document.getElementById('profileName').textContent=name;document.getElementById('profileEmail').textContent=email;document.getElementById('profileLetter').textContent=name.charAt(0).toUpperCase();showToast('Welcome to LodgePlug, '+name);
+document.getElementById('bottomNav').style.display='flex';showPage('home',document.querySelectorAll('.bottom button')[0])}
+function doLogin(){const e=document.getElementById('loginEmail').value;const p=document.getElementById('loginPass').value;if(!e||!p){document.getElementById('loginMsg').textContent='Enter email and password';return}saveUser(e.split('@')[0],e)}
+function doSignup(){const f=document.getElementById('firstName').value;const s=document.getElementById('secondName').value;const sur=document.getElementById('surname').value;const e=document.getElementById('signupEmail').value;const p=document.getElementById('signupPass').value;if(!f||!sur||!e||!p){document.getElementById('signupMsg').textContent='Fill First Name, Surname, Email and Password';return}saveUser(f+' '+sur,e)}
+function googleLogin(){google.accounts.id.initialize({client_id:CLIENT_ID,callback:(res)=>{try{const payload=JSON.parse(atob(res.credential.split('.')[1]));saveUser(payload.name||payload.given_name,payload.email)}catch(e){saveUser('Google User','google user')}}});google.accounts.id.prompt()}
+function logout(){
+  localStorage.removeItem('plug_user');
+  document.getElementById('bottomNav').style.display='none';
+  showPage('auth',null);
+  showToast('Logged out successfully');
+}
+</script>
+</body>
+</html>
