@@ -229,5 +229,25 @@ function logout(){
   showToast('Logged out successfully');
 }
 </script>
+  <script>
+// EMERGENCY FIX - FORCE HOMEPAGE TO SHOW
+setTimeout(function(){
+  try{
+    var list = document.getElementById('lodgeList');
+    if(list && list.innerHTML.trim() === ''){
+      // If lodges no show, force render again
+      if(typeof renderLodges === 'function'){ renderLodges(); }
+      // If still empty after 1 sec, show test card to prove JS works
+      setTimeout(function(){
+        if(list.innerHTML.trim() === ''){
+          list.innerHTML = '<div style="padding:20px;text-align:center;color:#fff">Lodges dey load... Please refresh page</div>';
+        }
+      }, 1000);
+    }
+  }catch(e){
+    console.log('Fix error: '+e.message);
+  }
+}, 800);
+  </script>
 </body>
 </html>
