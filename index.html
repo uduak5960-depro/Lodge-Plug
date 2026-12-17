@@ -249,5 +249,33 @@ setTimeout(function(){
   }
 }, 800);
   </script>
+  <script>
+// STAY LOGGED IN FIX
+window.addEventListener('load', function(){
+  setTimeout(function(){
+    try{
+      var savedUser = localStorage.getItem('lodgeplug_user');
+      // Also check old key if you use different name
+      if(!savedUser) savedUser = localStorage.getItem('lp_user');
+      if(!savedUser) savedUser = localStorage.getItem('user');
+
+      if(savedUser){
+        // User don login before, carry am go Home, no Login again
+        if(typeof showPage === 'function'){
+          showPage('home');
+        }
+        var nav = document.getElementById('bottomNav');
+        if(nav) nav.style.display = 'flex';
+        console.log('Stay logged in: YES');
+      } else {
+        // No user, show Login
+        if(typeof showPage === 'function'){
+          showPage('login');
+        }
+      }
+    }catch(e){ console.log(e); }
+  }, 500);
+});
+  </script>
 </body>
 </html>
